@@ -1,0 +1,31 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // By default, restrict all access
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Users collection rules
+    // Allows creating a user (e.g., during registration)
+    // Allows a user to read/update their own user data
+    // Allows admins to read all user data
+    match /users/{userId} {
+      allow create: if true; 
+      allow read, update: if request.auth != null && request.auth.uid == userId;
+      allow read: if request.auth != null && request.auth.token.admin == true;
+    }
+
+    // Tasks collection rules
+    // Users can create a task if the user_id matches their own
+    // Users can read, update, delete their tasks
+    // Admins can read all tasks
+    match /tasks/{taskId} {
+      allow create: if request.auth != null && request.resource.data.user_id == request.auth.uid;
+      allow read, update, delete: if request.auth != null && resource.data.user_id == request.auth.uid;
+      
+      // Allow admin users to read all tasks (requires Firebase Auth Custom Claims for 'admin')
+      allow read: if request.auth != null && request.auth.token.admin == true;
+    }
+  }
+}
